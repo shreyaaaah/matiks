@@ -801,6 +801,13 @@
           <label>Topic / keyword (optional — leave blank for AI to pick trending topic)</label>
           <input type="text" id="topic" placeholder="e.g. 'GPT-5 release', 'intermittent fasting', 'DeFi yield strategies'...">
         </div>
+      </div>
+
+      <div class="input-row" style="margin-bottom:6px">
+        <div class="input-group" style="flex:3">
+          <label>Google Gemini API Key — <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--green2)">get free key here</a></label>
+          <input type="password" id="apikey" placeholder="Paste your Gemini API key here (AIza...)">
+        </div>
         <div class="input-group" style="flex:0;display:flex;align-items:flex-end">
           <button class="run-btn" id="run-btn" onclick="generate()">Generate scripts →</button>
         </div>
@@ -903,19 +910,28 @@ For EACH script, return ONLY a JSON array with this structure (no markdown, no e
   }
 ]`;
 
+  const apikey = document.getElementById('apikey').value.trim();
+  if (!apikey) {
+    out.style.display = 'block';
+    out.innerHTML = '<div style="color:#EF4444;padding:12px 0">Please paste your Gemini API key first. <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--green2)">Get a free key here →</a></div>';
+    btn.disabled = false; btn.textContent = 'Generate scripts →';
+    sb.style.display = 'none';
+    return;
+  }
+
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apikey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        messages: [{ role: 'user', content: prompt }]
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: 2000, temperature: 0.9 }
       })
     });
 
     const data = await res.json();
-    const raw = data.content.map(i => i.text || '').join('');
+    if (data.error) throw new Error(data.error.message);
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     const clean = raw.replace(/```json|```/g, '').trim();
     const scripts = JSON.parse(clean);
 
