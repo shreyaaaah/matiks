@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Compound Interest Engine — Matiks Prototype</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0D0D0D;
+    --bg2: #141414;
+    --bg3: #1C1C1C;
+    --green: #00FF94;
+    --green2: #00CC77;
+    --purple: #8B5CF6;
+    --gray: #6B7280;
+    --light: #9CA3AF;
+    --white: #F9FAFB;
+    --dim: #374151;
+    --amber: #F59E0B;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--white);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    border-bottom: 1px solid #1A1A1A;
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-bar {
+    width: 4px;
+    height: 28px;
+    background: var(--green);
+    border-radius: 2px;
+  }
+  .logo-text {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--white);
+  }
+  .logo-sub {
+    font-size: 11px;
+    color: var(--gray);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .header-badge {
+    font-size: 11px;
+    padding: 4px 12px;
+    border: 1px solid var(--green);
+    border-radius: 20px;
+    color: var(--green);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Nav ── */
+  nav {
+    display: flex;
+    gap: 4px;
+    padding: 16px 40px;
+    border-bottom: 1px solid #1A1A1A;
+    overflow-x: auto;
+  }
+  .nav-btn {
+    padding: 7px 16px;
+    font-size: 12px;
+    border: 1px solid var(--dim);
+    border-radius: 20px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--gray);
+    white-space: nowrap;
+    transition: all .15s;
+    font-family: inherit;
+  }
+  .nav-btn.active {
+    background: var(--green);
+    color: #000;
+    border-color: var(--green);
+    font-weight: 600;
+  }
+  .nav-btn:hover:not(.active) {
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  /* ── Sections ── */
+  .section { display: none; padding: 40px; max-width: 1100px; margin: 0 auto; }
+  .section.active { display: block; }
+
+  .section-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--green);
+    margin-bottom: 10px;
+  }
+  .section-title {
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.15;
+    margin-bottom: 8px;
+    color: var(--white);
+  }
+  .section-sub {
+    font-size: 15px;
+    color: var(--light);
+    margin-bottom: 32px;
+    line-height: 1.6;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--dim);
+    border-radius: 10px;
+    padding: 20px 24px;
+  }
+  .card-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .card-desc { font-size: 13px; color: var(--light); line-height: 1.6; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+  @media (max-width: 700px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .section { padding: 24px 20px; }
+    header, nav { padding-left: 20px; padding-right: 20px; }
+  }
+
+  /* ── Chip tags ── */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    border: 1px solid;
+  }
+  .chip-ai { border-color: #8B5CF6; color: #C4B5FD; background: #1A1030; }
+  .chip-auto { border-color: #00CC77; color: #6EE7B7; background: #0A1F14; }
+  .chip-dist { border-color: #F59E0B; color: #FCD34D; background: #1A1200; }
+
+  /* ── Workflow row ── */
+  .wf-row {
+    display: flex;
+    gap: 0;
+    margin: 20px 0;
+    overflow-x: auto;
+  }
+  .wf-step {
+    flex: 1;
+    min-width: 100px;
+    padding: 12px 8px;
+    text-align: center;
+    background: var(--bg3);
+    border: 1px solid var(--dim);
+    border-right: none;
+    position: relative;
+  }
+  .wf-step:last-child { border-right: 1px solid var(--dim); border-radius: 0 8px 8px 0; }
+  .wf-step:first-child { border-radius: 8px 0 0 8px; }
+  .wf-step::after {
+    content: '→';
+    position: absolute;
+    right: -12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 14px;
+    color: var(--dim);
+    z-index: 1;
+    background: var(--bg);
+    width: 22px;
+    text-align: center;
+  }
+  .wf-step:last-child::after { display: none; }
+  .wf-icon { font-size: 20px; margin-bottom: 4px; }
+  .wf-label { font-size: 11px; font-weight: 600; color: var(--white); }
+
+  /* ── Layer blocks ── */
+  .layer {
+    border: 1px solid var(--dim);
+    border-radius: 10px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .layer-header {
+    padding: 12px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .layer-body {
+    padding: 14px 18px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .layer-node {
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid;
+  }
+
+  /* ── Stats ── */
+  .stat-card {
+    background: #0A1A0A;
+    border: 1px solid var(--green2);
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+  }
+  .stat-num { font-size: 36px; font-weight: 700; color: var(--green); line-height: 1; }
+  .stat-label { font-size: 13px; font-weight: 600; color: var(--white); margin-top: 6px; }
+  .stat-sub { font-size: 11px; color: var(--gray); margin-top: 3px; }
+
+  /* ── Timeline ── */
+  .timeline { border-left: 1px solid var(--dim); padding-left: 24px; margin: 20px 0; }
+  .tl-item { position: relative; padding-bottom: 20px; }
+  .tl-item::before {
+    content: '';
+    position: absolute;
+    left: -29px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--dim);
+  }
+  .tl-item.auto::before { background: var(--green2); }
+  .tl-item.human::before { background: var(--amber); }
+  .tl-time { font-size: 11px; color: var(--gray); margin-bottom: 3px; }
+  .tl-title { font-size: 14px; font-weight: 600; }
+  .tl-desc { font-size: 12px; color: var(--light); margin-top: 3px; line-height: 1.5; }
+
+  /* ── Prototype ── */
+  .proto-box {
+    background: var(--bg2);
+    border: 1px solid var(--dim);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .proto-header {
+    background: var(--bg3);
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--dim);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .proto-title { font-size: 15px; font-weight: 600; }
+  .proto-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    background: #0A1A0A;
+    color: var(--green);
+    border: 1px solid var(--green2);
+    border-radius: 12px;
+  }
+  .proto-body { padding: 20px; }
+
+  .input-row { display: flex; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .input-group { flex: 1; min-width: 140px; }
+  .input-group label { font-size: 11px; color: var(--gray); display: block; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  select, input[type="text"] {
+    width: 100%;
+    padding: 9px 12px;
+    background: var(--bg3);
+    border: 1px solid var(--dim);
+    border-radius: 8px;
+    color: var(--white);
+    font-size: 13px;
+    font-family: inherit;
+    transition: border-color .15s;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--green2); }
+
+  .run-btn {
+    padding: 10px 24px;
+    background: var(--green);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: opacity .15s;
+    white-space: nowrap;
+  }
+  .run-btn:hover { opacity: 0.88; }
+  .run-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .output-area {
+    background: var(--bg3);
+    border: 1px solid var(--dim);
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 14px;
+    min-height: 140px;
+  }
+
+  .script-card {
+    background: var(--bg2);
+    border: 1px solid var(--dim);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .script-card:last-child { margin-bottom: 0; }
+  .script-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .script-num { font-size: 11px; color: var(--gray); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+  .hook-type-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    border: 1px solid;
+  }
+
+  .field-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gray);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+    margin-top: 10px;
+  }
+  .field-label:first-child { margin-top: 0; }
+  .hook-text { font-size: 18px; font-weight: 700; color: var(--green); line-height: 1.3; }
+  .script-text {
+    font-size: 13px;
+    color: var(--light);
+    line-height: 1.7;
+    background: var(--bg3);
+    padding: 12px;
+    border-radius: 6px;
+    border-left: 3px solid var(--green2);
+  }
+  .visual-text { font-size: 12px; color: var(--light); line-height: 1.6; }
+  .caption-text { font-size: 12px; color: var(--light); line-height: 1.6; }
+  .perf-box {
+    background: #0A1A0A;
+    border: 1px solid var(--green2);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--green);
+    line-height: 1.5;
+  }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--gray);
+    margin-top: 10px;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot-idle { background: var(--dim); }
+  .dot-loading { background: var(--purple); animation: pulse .8s ease-in-out infinite; }
+  .dot-done { background: var(--green2); }
+  .dot-error { background: #EF4444; }
+
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.3} }
+
+  /* ── Pipeline next steps ── */
+  .pipeline-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: #0A1A0A;
+    border: 1px solid var(--green2);
+    border-radius: 8px;
+  }
+  .pipe-step {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--dim);
+    color: var(--light);
+  }
+  .pipe-step.done { background: #0A1A0A; border-color: var(--green2); color: var(--green); }
+
+  /* ── Bottlenecks ── */
+  .bottleneck {
+    display: flex;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid #1A1A1A;
+    align-items: flex-start;
+  }
+  .bottleneck:last-child { border-bottom: none; }
+  .bl-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .bl-high { background: #2D0A0A; color: #EF4444; border: 1px solid #EF4444; }
+  .bl-med { background: #1A1200; color: var(--amber); border: 1px solid var(--amber); }
+  .bl-text strong { font-size: 14px; font-weight: 600; display: block; margin-bottom: 4px; }
+  .bl-text span { font-size: 13px; color: var(--light); line-height: 1.6; }
+
+  /* ── Compound loop ── */
+  .loop-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 16px;
+    align-items: center;
+    margin: 24px 0;
+  }
+  .loop-node {
+    background: var(--bg2);
+    border: 1px solid var(--dim);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .loop-node.highlight { border-color: var(--green); background: #0A1A0A; }
+  .loop-arrow { font-size: 24px; color: var(--green2); text-align: center; }
+
+  /* ── Table ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 16px; }
+  .data-table th { text-align: left; padding: 8px 12px; background: var(--bg3); color: var(--gray); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; border-bottom: 1px solid var(--dim); }
+  .data-table td { padding: 9px 12px; border-bottom: 1px solid #1A1A1A; color: var(--light); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table td:first-child { color: var(--white); font-weight: 500; }
+  .td-green { color: var(--green) !important; font-weight: 600 !important; }
+
+  /* ── Highlight box ── */
+  .highlight-box {
+    background: #0A1A0A;
+    border: 1px solid var(--green2);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: var(--light);
+    line-height: 1.7;
+    margin-top: 20px;
+  }
+  .highlight-box strong { color: var(--green); }
+
+  /* ── Footer ── */
+  footer {
+    border-top: 1px solid #1A1A1A;
+    padding: 20px 40px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 60px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-bar"></div>
+    <div>
+      <div class="logo-text">THE COMPOUND INTEREST ENGINE</div>
+      <div class="logo-sub">Matiks Hiring Assignment — AI Content Systems</div>
+    </div>
+  </div>
+  <div class="header-badge">Live Prototype ✦</div>
+</header>
+
+<nav>
+  <button class="nav-btn active" onclick="show('reverse', this)">Part 1 — Reverse Engineering</button>
+  <button class="nav-btn" onclick="show('arch', this)">Part 2 — System Architecture</button>
+  <button class="nav-btn" onclick="show('scale', this)">Part 3 — Scale Model</button>
+  <button class="nav-btn" onclick="show('proto', this)">Part 4 — Live Prototype ✦</button>
+</nav>
+
+<!-- ══════════════════════ PART 1 ══════════════════════ -->
+<div id="sec-reverse" class="section active">
+  <div class="section-eyebrow">Part 1 — Reverse Engineering</div>
+  <div class="section-title">Two accounts. Two systems. Dissected.</div>
+  <div class="section-sub">Not surface-level creator analysis. The actual operational machine behind each.</div>
+
+  <div class="grid-2" style="margin-bottom:32px">
+    <!-- Faceless -->
+    <div class="card" style="border-color:#8B5CF6">
+      <div class="card-label" style="color:#8B5CF6">Faceless AI Page — @AIFactsDaily archetype</div>
+      <div class="wf-row">
+        <div class="wf-step"><div class="wf-icon">🔍</div><div class="wf-label">Research</div></div>
+        <div class="wf-step"><div class="wf-icon">✍️</div><div class="wf-label">Script</div></div>
+        <div class="wf-step"><div class="wf-icon">🎙️</div><div class="wf-label">Voice</div></div>
+        <div class="wf-step"><div class="wf-icon">🎬</div><div class="wf-label">Render</div></div>
+        <div class="wf-step"><div class="wf-icon">📤</div><div class="wf-label">Post</div></div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="field-label">What they're actually doing</div>
+        <div class="card-desc">RSS scraper on arxiv + Twitter pulls trending AI topics every 4h. GPT-4o rewrites into a 30s script. ElevenLabs voices it. Stock footage assembled via CapCut template. Scheduled via Metricool. Zero human in the loop after initial setup.</div>
+      </div>
+      <div class="chips">
+        <span class="chip chip-ai">GPT-4o / Claude</span>
+        <span class="chip chip-ai">ElevenLabs</span>
+        <span class="chip chip-ai">Runway</span>
+        <span class="chip chip-auto">n8n</span>
+        <span class="chip chip-dist">Metricool</span>
+      </div>
+    </div>
+    <!-- Brand -->
+    <div class="card" style="border-color:#00CC77">
+      <div class="card-label" style="color:#00CC77">Brand AI UGC — D2C scaling archetype</div>
+      <div class="wf-row">
+        <div class="wf-step"><div class="wf-icon">🎯</div><div class="wf-label">Brief</div></div>
+        <div class="wf-step"><div class="wf-icon">✍️</div><div class="wf-label">Hooks</div></div>
+        <div class="wf-step"><div class="wf-icon">🧑</div><div class="wf-label">Avatar</div></div>
+        <div class="wf-step"><div class="wf-icon">🎞️</div><div class="wf-label">Render</div></div>
+        <div class="wf-step"><div class="wf-icon">🧪</div><div class="wf-label">A/B</div></div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="field-label">What they're actually doing</div>
+        <div class="card-desc">Product brief → Claude generates 10 hook variants → Creatify renders each with AI avatar → all 10 posted across channels → top performer found in 48h via engagement rate → winning hook pushed to paid ads. One operator manages 5 brands simultaneously.</div>
+      </div>
+      <div class="chips">
+        <span class="chip chip-ai">Claude</span>
+        <span class="chip chip-ai">Creatify.ai</span>
+        <span class="chip chip-auto">Make.com</span>
+        <span class="chip chip-dist">Meta Ads API</span>
+        <span class="chip chip-dist">Publer</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-eyebrow" style="margin-bottom:14px">Critical bottlenecks — ranked by impact</div>
+  <div class="card">
+    <div class="bottleneck">
+      <div class="bl-dot bl-high">!</div>
+      <div class="bl-text"><strong>Hook quality collapses at scale</strong><span>Generating 20+ reels/day means hooks become repetitive within a week. No feedback loop means you never know which hook structure actually converted. Fix: build a hook database with real performance scores that feeds back into every generation prompt.</span></div>
+    </div>
+    <div class="bottleneck">
+      <div class="bl-dot bl-high">!</div>
+      <div class="bl-text"><strong>Video rendering is synchronous</strong><span>HeyGen/Runway renders take 5–15 min each. At 20 reels/day this becomes a hard wall. Fix: async render queue + webhook-triggered upload pipeline. Generate, forget, get notified. Never wait.</span></div>
+    </div>
+    <div class="bottleneck">
+      <div class="bl-dot bl-med">~</div>
+      <div class="bl-text"><strong>Niche drift across channels</strong><span>Across 10 channels with different audiences, AI scripts lose channel identity. Fix: per-channel persona prompt stored in Airtable, injected at generation time every single run.</span></div>
+    </div>
+    <div class="bottleneck">
+      <div class="bl-dot bl-med">~</div>
+      <div class="bl-text"><strong>Analytics are siloed</strong><span>IG Insights, Meta Ads, and scheduler analytics don't talk to each other. No unified signal to decide what to make next. Fix: single n8n pipeline pulling all sources into one performance DB.</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ PART 2 ══════════════════════ -->
+<div id="sec-arch" class="section">
+  <div class="section-eyebrow">Part 2 — System Architecture</div>
+  <div class="section-title">The Compound Interest Engine</div>
+  <div class="section-sub">Four self-reinforcing layers. Every reel that posts makes the next one better.</div>
+
+  <div class="layer" style="border-color:#8B5CF6">
+    <div class="layer-header" style="background:#110D1F;color:#C4B5FD">
+      <span style="font-size:16px;font-weight:800;color:#8B5CF6">01</span>
+      Intelligence Layer
+      <span style="font-size:11px;color:#6B7280;font-weight:400">— trend discovery &amp; script generation</span>
+    </div>
+    <div class="layer-body">
+      <span class="layer-node" style="background:#1A1030;border-color:#8B5CF6;color:#C4B5FD">RSS + Twitter scraper (n8n)</span>
+      <span class="layer-node" style="background:#1A1030;border-color:#8B5CF6;color:#C4B5FD">Perplexity API — research</span>
+      <span class="layer-node" style="background:#1A1030;border-color:#8B5CF6;color:#C4B5FD">Claude — script generation</span>
+      <span class="layer-node" style="background:#1A1030;border-color:#8B5CF6;color:#C4B5FD">Channel persona DB (Airtable)</span>
+      <span class="layer-node" style="background:#1A1030;border-color:#8B5CF6;color:#C4B5FD">Hook score library</span>
+    </div>
+  </div>
+
+  <div class="layer" style="border-color:#3B82F6">
+    <div class="layer-header" style="background:#080F1F;color:#93C5FD">
+      <span style="font-size:16px;font-weight:800;color:#3B82F6">02</span>
+      Production Layer
+      <span style="font-size:11px;color:#6B7280;font-weight:400">— media generation &amp; assembly</span>
+    </div>
+    <div class="layer-body">
+      <span class="layer-node" style="background:#080F1F;border-color:#3B82F6;color:#93C5FD">ElevenLabs — voiceover</span>
+      <span class="layer-node" style="background:#080F1F;border-color:#3B82F6;color:#93C5FD">Creatomate — template assembly</span>
+      <span class="layer-node" style="background:#080F1F;border-color:#3B82F6;color:#93C5FD">HeyGen — avatar video</span>
+      <span class="layer-node" style="background:#080F1F;border-color:#3B82F6;color:#93C5FD">Async render queue (Redis)</span>
+      <span class="layer-node" style="background:#080F1F;border-color:#3B82F6;color:#93C5FD">Webhook completion trigger</span>
+    </div>
+  </div>
+
+  <div class="layer" style="border-color:#00CC77">
+    <div class="layer-header" style="background:#0A1A0A;color:#6EE7B7">
+      <span style="font-size:16px;font-weight:800;color:#00CC77">03</span>
+      Distribution Layer
+      <span style="font-size:11px;color:#6B7280;font-weight:400">— scheduling &amp; multi-channel posting</span>
+    </div>
+    <div class="layer-body">
+      <span class="layer-node" style="background:#0A1A0A;border-color:#00CC77;color:#6EE7B7">Instagram Graph API</span>
+      <span class="layer-node" style="background:#0A1A0A;border-color:#00CC77;color:#6EE7B7">TikTok API</span>
+      <span class="layer-node" style="background:#0A1A0A;border-color:#00CC77;color:#6EE7B7">YouTube Shorts</span>
+      <span class="layer-node" style="background:#0A1A0A;border-color:#00CC77;color:#6EE7B7">Publer scheduler</span>
+      <span class="layer-node" style="background:#0A1A0A;border-color:#00CC77;color:#6EE7B7">Optimal time engine</span>
+      <span class="layer-node" style="background:#0A1A0A;border-color:#00CC77;color:#6EE7B7">Caption + hashtag gen</span>
+    </div>
+  </div>
+
+  <div class="layer" style="border-color:#F59E0B">
+    <div class="layer-header" style="background:#1A1200;color:#FCD34D">
+      <span style="font-size:16px;font-weight:800;color:#F59E0B">04</span>
+      Feedback Layer ✦
+      <span style="font-size:11px;color:#6B7280;font-weight:400">— performance → smarter prompts (the compound part)</span>
+    </div>
+    <div class="layer-body">
+      <span class="layer-node" style="background:#1A1200;border-color:#F59E0B;color:#FCD34D">IG Insights puller (n8n)</span>
+      <span class="layer-node" style="background:#1A1200;border-color:#F59E0B;color:#FCD34D">Performance DB (Airtable)</span>
+      <span class="layer-node" style="background:#1A1200;border-color:#F59E0B;color:#FCD34D">Hook score tracker</span>
+      <span class="layer-node" style="background:#1A1200;border-color:#F59E0B;color:#FCD34D">Claude — pattern analysis</span>
+      <span class="layer-node" style="background:#1A1200;border-color:#F59E0B;color:#FCD34D">Weekly improvement brief</span>
+      <span class="layer-node" style="background:#1A1200;border-color:#F59E0B;color:#FCD34D">Slack/Telegram alerts</span>
+    </div>
+  </div>
+
+  <div class="highlight-box">
+    <strong>The compound loop:</strong> Layer 04 feeds directly back into Layer 01. Every 48h, Claude reads the performance database, scores hooks, and updates the generation prompt. The system gets smarter with zero extra operator effort. After 30 days it has real audience data baked in — no competitor starting fresh can replicate that.
+  </div>
+</div>
+
+<!-- ══════════════════════ PART 3 ══════════════════════ -->
+<div id="sec-scale" class="section">
+  <div class="section-eyebrow">Part 3 — Scale Model</div>
+  <div class="section-title">One operator. Ten channels. 25 minutes a day.</div>
+  <div class="section-sub">What the system outputs at steady state — and the exact math behind it.</div>
+
+  <div class="grid-4" style="margin-bottom:32px">
+    <div class="stat-card"><div class="stat-num">10+</div><div class="stat-label">Channels</div><div class="stat-sub">managed by 1 operator</div></div>
+    <div class="stat-card"><div class="stat-num">20+</div><div class="stat-label">Reels/day</div><div class="stat-sub">published automatically</div></div>
+    <div class="stat-card"><div class="stat-num">~25min</div><div class="stat-label">Operator time</div><div class="stat-sub">total daily QA</div></div>
+    <div class="stat-card"><div class="stat-num">$190</div><div class="stat-label">Monthly cost</div><div class="stat-sub">for 600 reels/month</div></div>
+  </div>
+
+  <div class="section-eyebrow" style="margin-bottom:14px">Daily operator schedule</div>
+  <div class="timeline">
+    <div class="tl-item auto">
+      <div class="tl-time">6:00 AM — automated</div>
+      <div class="tl-title">n8n trigger fires</div>
+      <div class="tl-desc">Scrapes Twitter, Reddit, arxiv. Perplexity validates topics. Claude picks top 2 per channel niche × 10 channels.</div>
+    </div>
+    <div class="tl-item auto">
+      <div class="tl-time">6:05 AM — automated</div>
+      <div class="tl-title">Scripts generated</div>
+      <div class="tl-desc">Claude generates 20 complete scripts with channel persona + top-performing hook structures injected from score DB.</div>
+    </div>
+    <div class="tl-item human">
+      <div class="tl-time">8:00 AM — 25 min operator time</div>
+      <div class="tl-title">QA + approval</div>
+      <div class="tl-desc">Operator reviews 20 scripts in Airtable. One-click approve/reject. Approved scripts pushed to render queue.</div>
+    </div>
+    <div class="tl-item auto">
+      <div class="tl-time">8:30 AM — automated (async)</div>
+      <div class="tl-title">Render pipeline</div>
+      <div class="tl-desc">ElevenLabs + Creatomate processes all approved scripts. Operator does other work. Webhook fires on completion.</div>
+    </div>
+    <div class="tl-item auto">
+      <div class="tl-time">Throughout day — automated</div>
+      <div class="tl-title">Auto-post at optimal times</div>
+      <div class="tl-desc">Publer posts each video at channel-specific optimal time. Captions + hashtags already generated. Zero manual effort.</div>
+    </div>
+    <div class="tl-item auto">
+      <div class="tl-time">48h later — automated</div>
+      <div class="tl-title">Feedback loop fires</div>
+      <div class="tl-desc">n8n pulls IG Insights. Hook scores updated in Airtable. Claude analyses patterns. Next generation prompt improves.</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:16px;margin-top:8px;font-size:12px;color:var(--gray)">
+    <span><span style="color:var(--green2)">●</span> Fully automated</span>
+    <span><span style="color:var(--amber)">●</span> Operator touchpoint</span>
+  </div>
+
+  <table class="data-table" style="margin-top:28px">
+    <thead>
+      <tr>
+        <th>Task</th>
+        <th>Manual</th>
+        <th>This system</th>
+        <th>Saving</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Research + topic selection</td><td>45 min</td><td>Automated (6h cycle)</td><td class="td-green">45 min</td></tr>
+      <tr><td>Script writing</td><td>40 min</td><td>~10 sec (Claude API)</td><td class="td-green">40 min</td></tr>
+      <tr><td>Voiceover + video assembly</td><td>60 min</td><td>Async queue</td><td class="td-green">60 min</td></tr>
+      <tr><td>Caption + hashtags</td><td>15 min</td><td>Auto-generated</td><td class="td-green">15 min</td></tr>
+      <tr><td>Scheduling</td><td>10 min</td><td>Auto via Publer</td><td class="td-green">10 min</td></tr>
+      <tr><td>Analytics review</td><td>20 min</td><td>Slack digest</td><td class="td-green">15 min</td></tr>
+      <tr><td style="font-weight:700;color:var(--white)">Total per reel</td><td style="font-weight:700">~3 hours</td><td style="font-weight:700">~75 seconds</td><td class="td-green" style="font-weight:700">185 min</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══════════════════════ PART 4: PROTOTYPE ══════════════════════ -->
+<div id="sec-proto" class="section">
+  <div class="section-eyebrow">Part 4 — Live Prototype</div>
+  <div class="section-title">AI Script Engine</div>
+  <div class="section-sub">Bottleneck solved: hook generation at scale with channel persona injection. This calls the Claude API live — watch it generate real scripts.</div>
+
+  <div class="proto-box">
+    <div class="proto-header">
+      <div>
+        <div class="proto-title">Script Generator</div>
+        <div style="font-size:12px;color:var(--gray);margin-top:2px">Generates complete reels scripts — hook, voiceover, visuals, caption, performance prediction</div>
+      </div>
+      <div class="proto-badge">Powered by Claude API</div>
+    </div>
+    <div class="proto-body">
+      <div class="input-row">
+        <div class="input-group">
+          <label>Channel niche</label>
+          <select id="niche">
+            <option value="AI / Tech">AI / Tech</option>
+            <option value="Finance / Wealth">Finance / Wealth</option>
+            <option value="Health / Fitness">Health / Fitness</option>
+            <option value="Business / Startups">Business / Startups</option>
+            <option value="Mindfulness / Wellness">Mindfulness / Wellness</option>
+            <option value="Crypto / Web3">Crypto / Web3</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Content format</label>
+          <select id="format">
+            <option value="Fact / Insight reel">Fact / Insight reel</option>
+            <option value="Hot take / Opinion">Hot take / Opinion</option>
+            <option value="Step-by-step tutorial">Step-by-step tutorial</option>
+            <option value="Story / Case study">Story / Case study</option>
+            <option value="Myth-busting">Myth-busting</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Tone</label>
+          <select id="tone">
+            <option value="authoritative and bold">Authoritative / Bold</option>
+            <option value="conversational and relatable">Conversational</option>
+            <option value="urgent and alarming">Urgent / Alarming</option>
+            <option value="calm and educational">Calm / Educational</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label>Scripts to generate</label>
+          <select id="count">
+            <option value="1">1 script</option>
+            <option value="3" selected>3 scripts (A/B/C)</option>
+            <option value="5">5 scripts</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="input-row">
+        <div class="input-group" style="flex:3">
+          <label>Topic / keyword (optional — leave blank for AI to pick trending topic)</label>
+          <input type="text" id="topic" placeholder="e.g. 'GPT-5 release', 'intermittent fasting', 'DeFi yield strategies'...">
+        </div>
+        <div class="input-group" style="flex:0;display:flex;align-items:flex-end">
+          <button class="run-btn" id="run-btn" onclick="generate()">Generate scripts →</button>
+        </div>
+      </div>
+
+      <div id="status-bar" class="status-bar" style="display:none">
+        <div class="status-dot dot-idle" id="status-dot"></div>
+        <span id="status-text">Ready</span>
+      </div>
+
+      <div id="output" class="output-area" style="display:none"></div>
+
+      <div id="pipeline" class="pipeline-row" style="display:none">
+        <span style="font-size:11px;color:var(--gray);font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-right:4px">Next in pipeline →</span>
+        <span class="pipe-step done">✓ Script approved</span>
+        <span class="pipe-step">ElevenLabs voiceover</span>
+        <span class="pipe-step">Creatomate assembly</span>
+        <span class="pipe-step">Render queue</span>
+        <span class="pipe-step">Auto-schedule</span>
+        <span class="pipe-step">Post + measure</span>
+        <span class="pipe-step">Feedback → DB</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>Matiks Hiring Assignment &nbsp;·&nbsp; The Compound Interest Engine &nbsp;·&nbsp; AI Content Systems</footer>
+
+<script>
+function show(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+const hookColors = {
+  'question':      { bg: '#1A1030', border: '#8B5CF6', text: '#C4B5FD' },
+  'bold claim':    { bg: '#2D0A0A', border: '#EF4444', text: '#FCA5A5' },
+  'statistic':     { bg: '#0A1A0A', border: '#00CC77', text: '#6EE7B7' },
+  'story opener':  { bg: '#1A1200', border: '#F59E0B', text: '#FCD34D' },
+  'contrarian':    { bg: '#080F1F', border: '#3B82F6', text: '#93C5FD' },
+};
+
+function getHookColor(type) {
+  const key = (type || '').toLowerCase();
+  for (const k in hookColors) {
+    if (key.includes(k)) return hookColors[k];
+  }
+  return { bg: '#1C1C1C', border: '#374151', text: '#9CA3AF' };
+}
+
+async function generate() {
+  const btn = document.getElementById('run-btn');
+  const niche = document.getElementById('niche').value;
+  const format = document.getElementById('format').value;
+  const tone = document.getElementById('tone').value;
+  const topic = document.getElementById('topic').value.trim();
+  const count = parseInt(document.getElementById('count').value);
+
+  btn.disabled = true;
+  btn.textContent = 'Generating...';
+
+  const sb = document.getElementById('status-bar');
+  const sd = document.getElementById('status-dot');
+  const st = document.getElementById('status-text');
+  const out = document.getElementById('output');
+  const pipe = document.getElementById('pipeline');
+
+  sb.style.display = 'flex';
+  sd.className = 'status-dot dot-loading';
+  st.textContent = 'Claude is generating your scripts...';
+  out.style.display = 'block';
+  out.innerHTML = '<div style="color:var(--gray);font-style:italic;padding:20px 0">Generating ' + count + ' script(s) for ' + niche + ' niche...</div>';
+  pipe.style.display = 'none';
+
+  const topicLine = topic
+    ? 'Topic: ' + topic
+    : 'Choose a currently trending topic in this niche (make it specific and realistic).';
+
+  const prompt = `You are an AI content engine for a viral Instagram Reels operation. Generate ${count} complete short-form video script(s).
+
+Niche: ${niche}
+Format: ${format}
+Tone: ${tone}
+${topicLine}
+Duration: 28-35 seconds (~70-90 words spoken)
+Platform: Instagram Reels, faceless format with voiceover
+
+For EACH script, return ONLY a JSON array with this structure (no markdown, no explanation):
+[
+  {
+    "hook": "First 3-5 words that appear on screen",
+    "hookType": "question OR bold claim OR statistic OR story opener OR contrarian",
+    "fullScript": "Complete 70-90 word voiceover script, spoken naturally",
+    "visualSuggestions": "2-3 specific b-roll suggestions",
+    "caption": "1-2 sentence Instagram caption + 5 relevant hashtags",
+    "predictedPerformance": "One sentence explaining why this hook/format combo should perform"
+  }
+]`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const raw = data.content.map(i => i.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const scripts = JSON.parse(clean);
+
+    let html = '';
+    scripts.forEach((s, i) => {
+      const hc = getHookColor(s.hookType);
+      html += `
+      <div class="script-card">
+        <div class="script-header">
+          <div class="script-num">Script ${i + 1} of ${scripts.length} &nbsp;·&nbsp; ${niche} &nbsp;·&nbsp; ${format}</div>
+          <span class="hook-type-badge" style="background:${hc.bg};border-color:${hc.border};color:${hc.text}">${s.hookType}</span>
+        </div>
+        <div class="field-label">Opening hook (on-screen text)</div>
+        <div class="hook-text">"${s.hook}"</div>
+        <div class="field-label">Full voiceover script</div>
+        <div class="script-text">${s.fullScript}</div>
+        <div class="field-label">Visual direction (b-roll)</div>
+        <div class="visual-text">${s.visualSuggestions}</div>
+        <div class="field-label">Caption + hashtags</div>
+        <div class="caption-text">${s.caption}</div>
+        <div class="field-label">Why it should perform</div>
+        <div class="perf-box">${s.predictedPerformance}</div>
+      </div>`;
+    });
+
+    out.innerHTML = html;
+    sd.className = 'status-dot dot-done';
+    st.textContent = scripts.length + ' script(s) ready — approve to send to render queue';
+    pipe.style.display = 'flex';
+
+  } catch (err) {
+    out.innerHTML = '<div style="color:#EF4444;padding:12px 0">Error: ' + err.message + '. Please try again.</div>';
+    sd.className = 'status-dot dot-error';
+    st.textContent = 'Generation failed';
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Generate scripts →';
+}
+</script>
+</body>
+</html>
